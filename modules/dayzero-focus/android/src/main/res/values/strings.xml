@@ -1,0 +1,3 @@
+<resources>
+  <string name="dayzero_focus_disclosure">DayZero checks which app opens during a focus timer and returns you to Home if you selected that app to block. App identifiers and your selected list stay on this device. DayZero does not read screen text, messages, passwords or browsing content. You can end focus in DayZero or disable this service at any time.</string>
+</resources>

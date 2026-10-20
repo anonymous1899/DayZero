@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "DayZero",
+    "slug": "dayzero",
+    "scheme": "dayzero",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-router",
+      "./plugins/withBuildRepositories",
+      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "imageWidth": 200,
+          "dark": {
+            "backgroundColor": "#142823"
+          },
+          "backgroundColor": "#faf8f0",
+          "image": "./assets/splash.png"
+        }
+      ]
+    ],
+    "ios": {
+      "bundleIdentifier": "app.dayzero.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "app.dayzero.mobile",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#e9eddc",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "icon": "./assets/icon.png"
+  }
+}
