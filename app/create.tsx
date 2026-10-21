@@ -14,6 +14,9 @@ import {
   useTheme,
   ui,
 } from "../src/ui";
+import { TimeField } from "../src/components/TimeField";
+import { allowReminders } from "../src/reminders";
+import { Toggle } from "../src/ui";
 import { useStore, isPremium } from "../src/store";
 import { categories, units, Category, Unit } from "../src/domain";
 import { track } from "../src/telemetry";
@@ -25,7 +28,8 @@ export default function Create() {
     [unit, setUnit] = useState<Unit>("minutes"),
     [target, setTarget] = useState("10"),
     [time, setTime] = useState("09:00"),
-    [theme, setTheme] = useState("Botanical");
+    [theme, setTheme] = useState("Botanical"),
+    [reminderEnabled, setReminderEnabled] = useState(false);
   return (
     <Screen>
       <Back
@@ -96,14 +100,33 @@ export default function Create() {
           maxLength={3}
         />
       )}
-      <Field
-        label="Gentle reminder time (24h)"
-        value={time}
-        onChangeText={setTime}
-        placeholder="09:00"
-        maxLength={5}
+      <Copy muted>
+        {unit === "minutes"
+          ? "Start focus to count down your minutes. Finished sessions are recorded automatically."
+          : unit === "count"
+            ? "Record each completed action with the counter. This habit does not use a timer."
+            : "One explicit check-in marks today's habit complete. This habit does not use a timer."}
+      </Copy>
+      <Toggle
+        label="Remind me about this habit"
+        value={reminderEnabled}
+        description="Optional notifications at your chosen time."
+        onChange={(v) => {
+          if (!v) setReminderEnabled(false);
+          else
+            void allowReminders()
+              .then(() => setReminderEnabled(true))
+              .catch((e) =>
+                useStore.setState({
+                  notice: {
+                    title: "Reminder permission",
+                    message: (e as Error).message,
+                  },
+                }),
+              );
+        }}
       />
-      <Copy muted>Reminders are opt-in. Turn them on in your profile.</Copy>
+      <TimeField label="Reminder time (24h)" value={time} onChange={setTime} />
       <Label>CHALLENGE THEME</Label>
       <Chips
         values={["Botanical", "Stargazer", "Ocean"]}
@@ -141,6 +164,16 @@ export default function Create() {
             unit,
             time,
             theme,
+            reminderEnabled,
+          });
+          if (reminderEnabled) s.setPreferences({ reminders: true });
+          s.set({
+            notice: {
+              title: "Habit created",
+              message: reminderEnabled
+                ? `Reminder enabled for ${time}.`
+                : "Your habit is saved. Reminders are off for this habit.",
+            },
           });
           void track("habit_created");
           router.replace(`/habit/${id}`);

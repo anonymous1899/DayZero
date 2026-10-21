@@ -12,7 +12,10 @@ import {
   reconcile,
   totalXP,
 } from "./domain";
+import { completedFocusOperation } from "./focusSession";
 export type FocusSession = {
+  id?: string;
+  startValue?: number;
   habitId: string;
   date: string;
   end: number;
@@ -32,6 +35,7 @@ export type Dialog = {
   message: string;
   confirm?: () => void | Promise<void>;
   destructive?: boolean;
+  confirmLabel?: string;
 };
 type State = {
   world: World;
@@ -56,6 +60,7 @@ type State = {
     payload: Record<string, unknown>,
     date?: string,
   ) => void;
+  finishFocusSession: (now?: number) => boolean;
   setPreferences: (p: Partial<Preferences>) => void;
   set: (p: Partial<State>) => void;
   reset: () => void;
@@ -170,6 +175,45 @@ export const useStore = create<State>()(
             : {}),
         });
       },
+      finishFocusSession: (now = Date.now()) => {
+        const state = get();
+        if (!state.timer || state.timer.end > now) return false;
+        try {
+          if (state.owner && state.queue.length >= 4000)
+            throw new Error("Sync or export before recording this session.");
+          const op = completedFocusOperation(state.world, state.timer, now);
+          if (!op) {
+            set({ timer: null });
+            return true;
+          }
+          const world = applyOperation(state.world, op, {
+            premium: isPremium(),
+          });
+          const gained = totalXP(world) - totalXP(state.world);
+          set({
+            world,
+            timer: null,
+            queue: state.owner ? [...state.queue, op] : [],
+            notice: {
+              title: "Focus session recorded",
+              message:
+                gained > 0
+                  ? `Your focused time was saved automatically. +${gained} XP.`
+                  : "Your focused time was saved automatically.",
+            },
+          });
+          return true;
+        } catch (e) {
+          set({
+            timer: null,
+            notice: {
+              title: "Session ended",
+              message: `Your timer ended, but progress could not be recorded: ${(e as Error).message}`,
+            },
+          });
+          return true;
+        }
+      },
       setPreferences: (p) =>
         set((s) => ({ preferences: { ...s.preferences, ...p } })),
       reset: () => {
@@ -247,9 +291,10 @@ export const confirm = (
   message: string,
   action: () => void | Promise<void>,
   destructive = false,
+  confirmLabel = "Confirm",
 ): void => {
   useStore.setState({
-    notice: { title, message, confirm: action, destructive },
+    notice: { title, message, confirm: action, destructive, confirmLabel },
   });
 };
 export function acceptSync(

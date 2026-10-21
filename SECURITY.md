@@ -1,3 +1,11 @@
+# Current Spark backend
+
+The standalone free-plan build uses `firestore.spark.rules`, not the server-only rules described in the historical Functions design below. Private worlds are writable/readable only by their owner, with bounded schema checks. Squad membership changes affect only the requester; summaries contain only a bounded anonymous alias, counts and visibility fields. Progress reads require membership. No private habits or emails are included in shared documents. Paid entitlement writes remain denied.
+
+Free-plan counts, world state and cosmetic rewards are self-reported. Direct client writes cannot provide the original Functions backend's server-authoritative anti-cheating guarantees. Do not use this design for payments, prizes or competitive rankings. See [free-plan data model and quota limits](docs/FREE-PLAN.md). Emulator access tests and live five-member flow tests passed; independent review remains necessary before broad distribution.
+
+# Preserved Cloud Functions design
+
 # Security boundary and validation
 
 The app never sends authoritative XP, levels, cooperative rewards or entitlements to the server. It sends small typed operations. Authenticated Cloud Functions validate them, read current state in a transaction, deduplicate the request ID with a SHA-256 payload digest, and derive XP from accepted history. Contracts have immutable core goals; reminders are the sole goal-adjacent edit. Dates are validated against the account's pinned IANA timezone and the server clock. Offline actions have a seven-day acceptance window. A consumer habit tracker cannot prove a real-world manual action occurred; these protections prevent forged reward fields and replay, not dishonest self-reporting.

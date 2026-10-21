@@ -1,7 +1,11 @@
+import * as Crypto from "expo-crypto";
+import { TimeField } from "../../src/components/TimeField";
+import { Toggle } from "../../src/ui";
+import { allowReminders } from "../../src/reminders";
 import React, { useState, useEffect } from "react";
 import { View, Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { useStore, confirm } from "../../src/store";
+import { useStore, confirm, notify } from "../../src/store";
 import {
   day,
   age,
@@ -32,7 +36,8 @@ export default function HabitDetail() {
     t = useTheme(),
     h = s.world.habits.find((h) => h.id === id),
     [time, setTime] = useState(h?.time || "09:00"),
-    [now, setNow] = useState(Date.now());
+    [now, setNow] = useState(Date.now()),
+    [saved, setSaved] = useState("");
   useEffect(() => {
     const task = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(task);
@@ -70,6 +75,32 @@ export default function HabitDetail() {
     if (value >= h!.target && !complete(h!, forDate))
       void track("habit_completed");
   }
+  if (h.archivedAt)
+    return (
+      <Screen>
+        <Back onPress={() => router.replace("/archived")} />
+        <Label>ARCHIVED HABIT</Label>
+        <Heading>{h.name}</Heading>
+        <Copy>
+          Archived habits keep their history and earned XP. They have no
+          reminders and do not use an active slot.
+        </Copy>
+        <Copy>
+          {count} completed days · Archived {h.archivedAt}
+        </Copy>
+        <Button
+          onPress={() => {
+            s.perform("restore", { habitId: h.id });
+            notify(
+              "The habit was restored without restarting its thirty-day chapter.",
+              "Habit restored",
+            );
+          }}
+        >
+          Restore habit
+        </Button>
+      </Screen>
+    );
   return (
     <Screen>
       <Back
@@ -108,18 +139,11 @@ export default function HabitDetail() {
           <Copy muted>
             Started on {timer.date}. This session belongs to that day.
           </Copy>
-          <Button
-            disabled={left > 0}
-            onPress={async () => {
-              record(
-                Math.min(h.target, (h.entries[timer.date] || 0) + timer.amount),
-                timer.date,
-              );
-              await cancelTimer();
-            }}
-          >
-            Record saved focus session
-          </Button>
+          <Copy>
+            {left === 0
+              ? "Recording your session automatically�"
+              : "This session will record automatically when the timer ends."}
+          </Copy>
           <Button secondary onPress={cancelTimer}>
             End saved timer
           </Button>
@@ -173,22 +197,12 @@ export default function HabitDetail() {
                   {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
                 </Text>
                 <Copy muted style={{ textAlign: "center" }}>
-                  Your timer continues if you leave the app.
+                  Your timer continues if you leave the app. Finished time is
+                  recorded automatically, or when you return if DayZero was
+                  closed.
                 </Copy>
                 {left === 0 ? (
-                  <Button
-                    onPress={async () => {
-                      const timerState = useStore.getState().timer!;
-                      const old = h.entries[timerState.date] || 0;
-                      record(
-                        Math.min(h.target, old + timerState.amount),
-                        timerState.date,
-                      );
-                      await cancelTimer();
-                    }}
-                  >
-                    Keep this focused moment ✓
-                  </Button>
+                  <Copy>Recording your session automatically�</Copy>
                 ) : (
                   <Button
                     secondary
@@ -216,6 +230,8 @@ export default function HabitDetail() {
                   startFocusProtection(end);
                   s.set({
                     timer: {
+                      id: Crypto.randomUUID(),
+                      startValue: value,
                       habitId: h.id,
                       date,
                       end,
@@ -238,7 +254,7 @@ export default function HabitDetail() {
               onPress={() => record(Math.min(h.target, value + 1))}
             >
               {h.unit === "check-in"
-                ? "Keep today’s promise"
+                ? "Mark today’s check-in complete"
                 : `Add one ${h.category === "Mind" ? "page" : "step"}`}
             </Button>
           )}
@@ -246,16 +262,18 @@ export default function HabitDetail() {
             secondary
             onPress={() =>
               confirm(
-                "Record your action manually?",
-                "Use this when a timer or counter does not suit you. Your goal remains the same.",
+                "Mark this habit complete?",
+                "Only confirm if you have already finished today’s action. This records the full daily goal immediately; it does not start a timer or grant permissions.",
                 async () => {
                   record(h.target);
                   if (timer) await cancelTimer();
                 },
+                false,
+                "Mark habit complete",
               )
             }
           >
-            Accessibility / manual completion
+            Mark complete manually
           </Button>
           <Button
             secondary
@@ -338,17 +356,70 @@ export default function HabitDetail() {
       <Button secondary onPress={() => router.push("/focus")}>
         App blocking and quiet notifications
       </Button>
-      <Field
+      <Toggle
+        label="Remind me about this habit"
+        value={s.preferences.reminders && h.reminderEnabled !== false}
+        description="Turn this habit's reminders on or off independently."
+        onChange={(v) => {
+          void (async () => {
+            if (v) await allowReminders();
+            s.perform("reminder", {
+              habitId: h.id,
+              time: h.time,
+              reminderEnabled: v,
+            });
+            if (v) s.setPreferences({ reminders: true });
+            setSaved(
+              v ? `Reminder on · ${h.time}` : "Reminder off for this habit",
+            );
+          })().catch((e) => notify((e as Error).message));
+        }}
+      />
+      <TimeField
         label="Reminder time (24h)"
         value={time}
-        onChangeText={setTime}
-        maxLength={5}
+        onChange={(v) => {
+          setTime(v);
+          setSaved("");
+        }}
       />
       <Button
         secondary
-        onPress={() => s.perform("reminder", { habitId: h.id, time })}
+        onPress={() => {
+          s.perform("reminder", { habitId: h.id, time });
+          setSaved(
+            `Saved · ${time}${s.preferences.reminders && h.reminderEnabled !== false ? " · reminder on" : " · reminder off"}`,
+          );
+        }}
       >
         Save reminder time
+      </Button>
+      {!!saved && (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: t.accent, marginVertical: 10 }}
+        >
+          {saved}
+        </Text>
+      )}
+      <Button
+        secondary
+        onPress={() =>
+          confirm(
+            "Archive this habit?",
+            "It will leave your active list and its reminders will stop. History and earned XP stay. You can restore it from Archived habits.",
+            async () => {
+              if (timer) await cancelTimer();
+              s.perform("archive", { habitId: h.id });
+              router.replace("/(tabs)");
+              notify("History and earned XP are kept.", "Habit archived");
+            },
+            false,
+            "Archive habit",
+          )
+        }
+      >
+        Archive habit
       </Button>
       <Copy muted>
         Your name, category, and daily goal stay fixed until this contract ends.

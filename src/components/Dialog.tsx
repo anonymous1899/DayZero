@@ -50,7 +50,7 @@ export function Dialog() {
                   }
                 }}
               >
-                Confirm
+                {n.confirmLabel || "Confirm"}
               </Button>
               <Button
                 secondary
@@ -61,7 +61,7 @@ export function Dialog() {
             </>
           ) : (
             <Button onPress={() => useStore.setState({ notice: null })}>
-              Got it
+              Close
             </Button>
           )}
         </View>

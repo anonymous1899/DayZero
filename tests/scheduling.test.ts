@@ -63,3 +63,17 @@ test("notifications are bounded and disabled means none", () => {
   );
   assert.deepEqual(planReminders(w, { ...prefs, reminders: false }), []);
 });
+
+test("archived and individually disabled habits do not schedule reminders", () => {
+  const w = initialWorld("Keeper", "UTC");
+  w.habits = [
+    { ...h, reminderEnabled: false },
+    { ...h, id: "habit_archived", archivedAt: "2026-10-01" },
+  ];
+  assert.equal(
+    planReminders(w, prefs, Date.parse("2026-10-01T00:00:00Z")).filter((x) =>
+      x.id.startsWith("dz-habit"),
+    ).length,
+    0,
+  );
+});

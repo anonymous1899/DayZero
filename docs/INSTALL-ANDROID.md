@@ -1,3 +1,19 @@
+# Install the standalone Android release
+
+`DayZero-Android-Release.apk` is the standalone release. It embeds its JavaScript and assets and does not need Expo Go, Metro, or a running computer. Android 7+ ARM64/ARM32 are the build targets; hardware testing remains necessary.
+
+The release uses a new production signing key. Android cannot install it over the earlier debug APK signed with a different key. **Export your local progress from the old app before uninstalling it.** Reinstalling deletes that old app's private device data. Account-backed data belongs to the signed-in account; the old offline device island is a separate backup. Expo Go data is also separate.
+
+Download the release from this repository's GitHub Releases, transfer it to the phone, and allow installation through your browser/file manager. Open DayZero directly. Create an account in Settings to use the live free-plan backend and invite-only Squads. Solo habits also work offline; account creation, sync and Squads require internet and available Firebase quota.
+
+In Settings, select apps and enable focus controls. Android may require **Allow restricted settings** in system app info before enabling DayZero Accessibility. Grant DND and exact-alarm access when the focus controls request it. Blocking requires this native APK, not Expo Go. It returns selected apps to Home and respects DND exceptions; it does not force-kill other processes.
+
+Test a short focus session, reminder permission and test notification, app restart, archiving/restoring and time editing. Test both gesture and three-button system navigation. App blocking and alarm delivery remain subject to device/OS settings; there is no claim of compatibility with every device.
+
+## Previous debug build
+
+The older `DayZero-Android-Debug.apk` remains a development client and requires `npx expo start --dev-client`. Use the Release APK for standalone testing.
+
 # Install the Android debug APK
 
 Download `DayZero-Android-Debug.apk` from this repository's Releases page, transfer

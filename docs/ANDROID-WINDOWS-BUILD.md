@@ -91,3 +91,6 @@ Debug builds use Expo's development client and need a Metro development server.
 A Release build embeds JavaScript; use `-Variant Release` when a standalone test
 APK is required. The template's debug signing key is for local testing, not a
 production store signing identity.
+
+
+For a warm build after all dependencies are cached, `scripts/build-android.ps1 -Variant Release -Offline` avoids repository lookups. Omit `-Offline` on the first build. The mirror protects native caches discovered in both the original dependencies and the owned staged checkout, including caches that never existed in the original source tree. The helper prefers its local SDK/JDK over unrelated inherited environment paths.

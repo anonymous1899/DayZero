@@ -25,6 +25,7 @@ import {
 import {
   cancelAllReminders,
   updateReminders,
+  testReminder,
   cancelFocusReminder,
 } from "../../src/reminders";
 import { exportJSON } from "../../src/export";
@@ -48,7 +49,7 @@ export default function Settings() {
   return (
     <Screen>
       <Label>YOUR OWN PACE</Label>
-      <Heading>A little room{"\n"}for you.</Heading>
+      <Heading>Profile &amp; Settings</Heading>
       <Field
         label="Island keeper"
         value={name}
@@ -138,10 +139,13 @@ export default function Settings() {
       <Button secondary onPress={() => router.push("/focus")}>
         App blocking and quiet notifications
       </Button>
+      <Button secondary onPress={() => router.push("/archived")}>
+        Archived habits
+      </Button>
       <Label>GENTLE REMINDERS</Label>
       <Toggle
-        label="Habit reminders"
-        description="A rolling seven-day schedule, refreshed when you return."
+        label="Allow habit reminders"
+        description="Master switch. Each habit also has its own reminder switch and time."
         value={s.preferences.reminders}
         onChange={(v) => {
           void remindersOn(v);
@@ -182,6 +186,18 @@ export default function Settings() {
           Open device notification settings
         </Button>
       )}
+      <Button
+        secondary
+        onPress={async () => {
+          await testReminder();
+          notify(
+            "A test notification is scheduled in about five seconds. Your phone sound and Do Not Disturb settings still apply.",
+            "Test reminder scheduled",
+          );
+        }}
+      >
+        Send a test reminder
+      </Button>
       <Label>MAKE YOURSELF AT HOME</Label>
       <Chips
         values={["system", "light", "dark"]}

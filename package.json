@@ -1,6 +1,6 @@
 {
   "name": "dayzero",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -17,7 +17,9 @@
     "launch:check": "node scripts/launch-check.mjs",
     "export:web": "expo export --platform web",
     "preview": "node scripts/preview.mjs",
-    "android:apk": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1 -Variant Debug"
+    "android:apk": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1 -Variant Debug",
+    "test:spark": "firebase emulators:exec --project demo-dayzero-spark --only firestore \"tsx --test tests/spark.rules.integration.ts\"",
+    "android:release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1 -Variant Release"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",

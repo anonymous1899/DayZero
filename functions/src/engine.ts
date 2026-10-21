@@ -1,4 +1,4 @@
-/** Shared deterministic contract rules. Production authority lives in Cloud Functions. */
+/** Shared habit rules: applied server-side by Functions or locally by Spark. */
 export type Category = "Mind" | "Body" | "Creative" | "Care";
 export type Unit = "minutes" | "count" | "check-in";
 export type Habit = {
@@ -12,6 +12,8 @@ export type Habit = {
   entries: Record<string, number>;
   skips: string[];
   theme: string;
+  reminderEnabled?: boolean;
+  archivedAt?: string;
 };
 export type World = {
   version: 2;
@@ -37,6 +39,8 @@ export type Operation = {
     | "skip"
     | "recover"
     | "reminder"
+    | "archive"
+    | "restore"
     | "profile"
     | "decorate";
   payload: Record<string, unknown>;
@@ -103,7 +107,9 @@ export const remainingSkips = (world: World, date = day()) =>
         .filter((d) => d.startsWith(date.slice(0, 7))).length,
   );
 export const activeHabits = (world: World, date = day()) =>
-  world.habits.filter((h) => age(h, date) >= 0 && age(h, date) < 30);
+  world.habits.filter(
+    (h) => !h.archivedAt && age(h, date) >= 0 && age(h, date) < 30,
+  );
 export const needsRecovery = (world: World, date = day()) =>
   activeHabits(world, date).some(
     (h) =>
@@ -216,12 +222,36 @@ export function applyOperation(
       entries: {},
       skips: [],
       theme,
+      reminderEnabled: p.reminderEnabled === true,
     });
+  } else if (op.kind === "archive" || op.kind === "restore") {
+    const h = next.habits.find((h) => h.id === p.habitId);
+    requireThat(h, "Habit not found");
+    if (op.kind === "archive") h.archivedAt = h.archivedAt || op.date;
+    else {
+      if (h.archivedAt && age(h, op.date) >= 0 && age(h, op.date) < 30)
+        requireThat(
+          activeHabits(next, op.date).length < 8,
+          "Archive another active habit before restoring this one",
+        );
+      delete h.archivedAt;
+    }
   } else if (["record", "skip", "reminder"].includes(op.kind)) {
     const h = next.habits.find((h) => h.id === p.habitId);
     requireThat(h, "Habit not found");
+    requireThat(
+      !h.archivedAt,
+      "Restore this archived habit before changing it",
+    );
     if (op.kind === "reminder") {
       requireThat(validTime(p.time), "Use a time like 09:00");
+      if (p.reminderEnabled !== undefined) {
+        requireThat(
+          typeof p.reminderEnabled === "boolean",
+          "Invalid reminder setting",
+        );
+        h.reminderEnabled = p.reminderEnabled;
+      }
       h.time = p.time;
     } else {
       requireThat(

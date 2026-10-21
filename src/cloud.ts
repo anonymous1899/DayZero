@@ -1,4 +1,6 @@
 import { Platform } from "react-native";
+import { freeCloud } from "./freeCloud";
+import * as Crypto from "expo-crypto";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { initializeApp, getApps } from "firebase/app";
 import {
@@ -42,6 +44,16 @@ function makeAuth() {
   return app ? initializeClientAuth(app) : null;
 }
 export const auth = makeAuth();
+export const freePlan = process.env.EXPO_PUBLIC_CLOUD_BACKEND === "spark";
+const sparkCall =
+  app && freePlan
+    ? freeCloud(
+        app,
+        () => auth?.currentUser || null,
+        emulator,
+        Crypto.randomUUID,
+      )
+    : null;
 const functions = app
   ? getFunctions(app, process.env.EXPO_PUBLIC_FUNCTIONS_REGION || "us-central1")
   : null;
@@ -55,6 +67,7 @@ export async function call<T = unknown>(
   name: string,
   data: unknown = {},
 ): Promise<T> {
+  if (sparkCall) return sparkCall(name, data);
   if (!functions || !auth?.currentUser)
     throw new Error("Connect a cloud account first.");
   const r = await httpsCallable<unknown, T>(functions, name)(data);

@@ -1,7 +1,13 @@
 
 # DayZero — Build a Life, Not Just a Streak
 
-An Expo / React Native / TypeScript habit app for Android, iOS and browser preview. The island is a lightweight SVG scene with native animations. Local progress is persisted; optional Firebase accounts add validated sync, anonymous squads and cooperative rewards. This is application and backend source, not a signed store release.
+An Expo / React Native / TypeScript habit app for Android, iOS and browser preview. The island is a lightweight SVG scene with native animations. Local progress is persisted; Firebase accounts support profile sync, anonymous squads and cooperative rewards. The Spark backend uses direct Firestore access with private-by-owner data and self-reported shared counts; the original server-validated Functions backend is preserved as an alternative.
+
+## Standalone Android and free-plan backend
+
+Version 1.2 uses Firebase Spark without Cloud Functions or billing. Email/password accounts, guest accounts, profile sync, private invite squads, shared progress and account erasure have passed live integration testing. Paid purchases are not configured. See [free-plan deployment and capacity](docs/FREE-PLAN.md).
+
+Build the standalone Android release with `npm run android:release`. The release embeds JavaScript and uses a production signing key kept outside Git. See [installation](docs/INSTALL-ANDROID.md).
 
 ## Try it now
 
@@ -18,7 +24,7 @@ No credentials are required for the device-only island. The app includes onboard
 
 ### App blocking and quiet notifications
 
-You → App blocking and quiet notifications contains opt-in controls for a custom Android build. The Android module selects distracting apps, redirects blocked apps to Home during focus and adds a temporary Do Not Disturb rule. It requires Accessibility/DND permissions and, on Android 12+, exact-alarm permission for quiet-mode expiry. The module compiled into the verified ARM64/ARM32 debug APK; phone testing remains pending. It cannot run in Expo Go. iOS automatic Screen Time blocking is not implemented; the screen gives manual Screen Time/Focus instructions. See [compatibility, native build instructions and test matrix](docs/COMPATIBILITY.md) and [validation results and remaining advisories](VALIDATION.md).
+Settings → App blocking and quiet notifications contains opt-in controls for a custom Android build. The Android module selects distracting apps, redirects blocked apps to Home during focus and adds a temporary Do Not Disturb rule. It requires Accessibility/DND permissions and, on Android 12+, exact-alarm permission for quiet-mode expiry. The module compiled into the verified ARM64/ARM32 debug APK; phone testing remains pending. It cannot run in Expo Go. iOS automatic Screen Time blocking is not implemented; the screen gives manual Screen Time/Focus instructions. See [compatibility, native build instructions and test matrix](docs/COMPATIBILITY.md) and [validation results and remaining advisories](VALIDATION.md).
 
 ### Test the backend without a Firebase account
 
@@ -62,6 +68,7 @@ iOS runs in compatible Expo Go or an EAS development build. Building iOS locally
 - `src/ui.tsx`, `src/Island.tsx`: accessible reusable controls, theme tokens and a small isometric island renderer.
 - `functions/src/engine.ts`: deterministic shared rules for immutable contracts, progress, XP, milestones, skip limits, recovery, premium cosmetics and weekly boundaries. Both clients and server use this engine; only server state is authoritative in cloud mode.
 - `src/store.ts`: Zustand + AsyncStorage, persistent timers and durable operation queue, storage error handling and optimistic reconciliation.
+- `src/freeCloud.ts`, `src/freeCloudModel.ts`: Spark transport, account sync transactions, private invite squads and self-reported anonymous summaries.
 - `src/cloud.ts`: persistent Firebase Auth, anonymous/email linking, sign-in/recovery, automatic foreground/retry sync, cloud export/deletion and guest/cloud separation.
 - `src/scheduling.ts`, `src/reminders.ts`: timezone-aware rolling reminder plan, OS permission handling, automatic rescheduling and focus notifications.
 - `functions/src/index.ts`: authenticated callable APIs, atomic request deduplication, server-only reward derivation, squads, weekly awards, verified entitlements, privacy-filtered views, erasure and deletion retries.
@@ -70,7 +77,11 @@ iOS runs in compatible Expo Go or an EAS development build. Building iOS locally
 
 The backend uses a bounded aggregate world document: max eight active habits and 100 lifetime contracts. This avoids unbounded mobile queries and keeps transactions simple. A seven-day offline acceptance window prevents old/future actions from minting rewards; rejected actions appear in the profile sync report. Dates use the account's fixed IANA timezone. Core goals remain locked; reminder times and manual accessibility completion remain available. Timers measure elapsed wall-clock time and survive app restarts. Habit actions are self-reported, not device-certified physical activity.
 
-## Connect a real Firebase project
+## Backend selection
+
+The current standalone configuration uses the deployed Spark project described in [FREE-PLAN.md](docs/FREE-PLAN.md). Deploy only `auth,firestore` for that configuration. It permits validated-shape owner writes and member-only anonymous progress reads; it does not use Cloud Functions or server-certified completion rewards.
+
+### Optional original Cloud Functions backend
 
 Copy `.env.example` to `.env` and fill in the public Firebase web app configuration. These identifiers belong in the client; administrative keys do not. Enable Anonymous and Email/Password sign-in. No secrets are hardcoded.
 
@@ -81,7 +92,7 @@ npx firebase firestore:databases:list --project YOUR_PROJECT_ID
 npx firebase firestore:databases:get "(default)" --project YOUR_PROJECT_ID
 ```
 
-Inspect the actual database edition and location before provisioning or deploying. The local emulator was explicitly started in Standard edition. No live project or database was created here. Configure project IAM, email policies, quotas and a billing budget before exposing production APIs. Cloud Functions generally require a billed Firebase project.
+Inspect the actual database edition and location before provisioning or deploying. The local emulator was explicitly started in Standard edition. For a separate Functions deployment, configure project IAM, email policies, quotas and a billing budget before exposing APIs. The Functions design requires Blaze billing and is not the currently selected Spark backend.
 
 After selecting the project and configuring the billing secrets below, deploy the included backend and rules:
 
@@ -90,7 +101,7 @@ npm run functions:build
 npx firebase deploy --only firestore,functions --project YOUR_PROJECT_ID
 ```
 
-For account/sync/squad testing without billing secrets, deploy only those individual callable functions plus Firestore; purchase verification/webhook functions require their configured secrets. Rules deny all client writes. Owners can read only their own private state; squads are accessible exclusively through sanitized server views. Review [SECURITY.md](SECURITY.md) and the tests before a public release.
+For account/sync/squad testing without billing secrets, deploy only those individual callable functions plus Firestore; purchase verification/webhook functions require their configured secrets. The original `firestore.rules` denies client writes and supports sanitized server views. The default Spark deployment instead selects `firestore.spark.rules`; do not confuse these access models. Review [SECURITY.md](SECURITY.md) and the tests before a public release.
 
 ## Store purchases and production launch
 
@@ -113,6 +124,7 @@ EAS development, preview APK and production profiles, app icons and splash asset
 npm run typecheck
 npm test
 npm run functions:build
+npm run test:spark
 npm run test:rules
 npm run test:integration
 npx expo install --check

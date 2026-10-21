@@ -1,0 +1,82 @@
+// Free-plan model: private worlds are self-reported; only bounded anonymous
+// summaries are shared with invited members. No paid entitlement writes exist.
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signedIn() { return request.auth != null; }
+  function own(uid) { return signedIn() && request.auth.uid == uid; }
+  function text(v,n) { return v is string && v.size()>0 && v.size()<=n; }
+  function validWorld(d) {
+   return d.keys().hasOnly(['world','applied']) && d.keys().hasAll(['world','applied'])
+    && d.applied is list && d.applied.size()<=4000 && d.world is map
+    && d.world.keys().hasOnly(['version','name','timezone','habits','recoveries','coopRewards','resourcesSpent','inventory','decoration','environment','theme','sharing','created'])
+    && d.world.keys().hasAll(['version','name','timezone','habits','recoveries','coopRewards','decoration','environment','theme','sharing','created'])
+    && d.world.version==2 && text(d.world.name,40) && text(d.world.timezone,80)
+    && d.world.habits is list && d.world.habits.size()<=100
+    && d.world.recoveries is list && d.world.recoveries.size()<=10000
+    && d.world.coopRewards is list && d.world.coopRewards.size()<=10000
+    && d.world.sharing is bool && text(d.world.created,10)
+    && text(d.world.decoration,40) && text(d.world.environment,40) && text(d.world.theme,40);
+  }
+  function validMembership(d) {
+   return d.keys().hasOnly(['code','week','baseline']) && d.keys().hasAll(['code','week','baseline'])
+    && d.code is string && d.code.matches('^[A-Z0-9]{18}$')
+    && text(d.week,10) && d.baseline is int && d.baseline>=0 && d.baseline<=700;
+  }
+  function squadMember(code) {
+   return signedIn() && request.auth.uid in get(/databases/$(database)/documents/sparkSquads/$(code)).data.memberIds;
+  }
+  function memberAfter(code,uid) {
+   return uid in getAfter(/databases/$(database)/documents/sparkSquads/$(code)).data.memberIds;
+  }
+  function validSquad(d) {
+   return d.keys().hasOnly(['name','memberIds']) && d.keys().hasAll(['name','memberIds'])
+    && text(d.name,30) && d.memberIds is list && d.memberIds.size()<=10
+    && d.memberIds.size()==d.memberIds.toSet().size();
+  }
+  function validProgress(d) {
+   return d.keys().hasOnly(['alias','week','day','private','count','checked','skipped'])
+    && d.keys().hasAll(['alias','week','day','private','count','checked','skipped'])
+    && text(d.alias,30) && text(d.week,10) && text(d.day,10) && d.private is bool
+    && d.count is int && d.count>=0 && d.count<=700
+    && d.checked is int && d.checked>=0 && d.checked<=8
+    && d.skipped is int && d.skipped>=0 && d.skipped<=2
+    && (!d.private || (d.count==0 && d.checked==0 && d.skipped==0));
+  }
+  match /sparkUsers/{uid}/private/world {
+   allow get: if own(uid);
+   allow create,update: if own(uid) && validWorld(request.resource.data);
+   allow delete: if own(uid);
+  }
+  match /sparkUsers/{uid}/private/squad {
+   allow get: if own(uid);
+   allow create: if own(uid) && validMembership(request.resource.data) && memberAfter(request.resource.data.code,uid);
+   allow update: if own(uid) && validMembership(request.resource.data)
+    && request.resource.data.code==resource.data.code && memberAfter(resource.data.code,uid);
+   allow delete: if own(uid) && !memberAfter(resource.data.code,uid);
+  }
+  match /sparkSquads/{code} {
+   // Knowing the random invite permits reading only the squad name and
+   // pseudonymous member IDs. It grants no access to private habit documents.
+   allow get: if signedIn();
+   allow create: if signedIn() && code.matches('^[A-Z0-9]{18}$') && validSquad(request.resource.data)
+    && request.resource.data.memberIds==[request.auth.uid]
+    && getAfter(/databases/$(database)/documents/sparkUsers/$(request.auth.uid)/private/squad).data.code==code;
+   allow update: if signedIn() && validSquad(request.resource.data)
+    && request.resource.data.name==resource.data.name
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
+    && request.resource.data.memberIds.toSet().difference(resource.data.memberIds.toSet()).hasOnly([request.auth.uid])
+    && resource.data.memberIds.toSet().difference(request.resource.data.memberIds.toSet()).hasOnly([request.auth.uid])
+    && ((request.auth.uid in request.resource.data.memberIds
+      && getAfter(/databases/$(database)/documents/sparkUsers/$(request.auth.uid)/private/squad).data.code==code)
+     || (!(request.auth.uid in request.resource.data.memberIds)
+      && !existsAfter(/databases/$(database)/documents/sparkUsers/$(request.auth.uid)/private/squad)));
+   match /progress/{uid} {
+    allow get,list: if squadMember(code);
+    allow create,update: if own(uid) && memberAfter(code,uid) && validProgress(request.resource.data);
+    allow delete: if own(uid);
+   }
+  }
+  match /{document=**} { allow read,write: if false; }
+ }
+}

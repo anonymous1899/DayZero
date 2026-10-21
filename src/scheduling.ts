@@ -41,7 +41,7 @@ export function planReminders(
   for (let i = 0; i < 7; i++) {
     const date = offset(today, i);
     const active = activeHabits(world, date).filter(
-      (h) => !complete(h, date) && !h.skips.includes(date),
+      (h) => h.reminderEnabled !== false && !complete(h, date) && !h.skips.includes(date),
     );
     for (const h of active)
       plan.push({

@@ -1,3 +1,16 @@
+# Version 1.2 update — 21 October 2026
+
+- App TypeScript and 28 unit/regression tests pass after the new habit controls and Spark transport.
+- Three Spark Firestore emulator suites pass: profile isolation and schema bounds, atomic join/leave and membership isolation, anonymous summary validation and ten-member cap.
+- Live Spark test passed using five temporary anonymous accounts: bootstrap, action replay, five-member mission, single reward, sharing privacy, export and account/data deletion. An initial account-erasure failure from deleting an already-removed membership was fixed and the full live test rerun successfully. A separate live email/password test also passed registration, sign-in and saved profile-name restoration without sending email. All identified test accounts/private data were removed.
+- Firebase project and Web app created; anonymous/email-password authentication and Standard Firestore rules/index exclusions deployed. Database reports `freeTier: true`. No billing enabled and no Cloud Functions deployed.
+- Initial standalone Android Release build succeeded in 1h 25m 56s (955 tasks). The final incremental release build also succeeded in 15m 35s (87 tasks executed, 868 up to date), including the anonymous-account recent-login exemption and UTC Squad recency regression fix. The older debug APK is a separate development artifact.
+- Final release APK verified: ZIP integrity, embedded 6,583,036-byte application bundle and live Firebase project, custom focus module in DEX, ARM64/ARM32 native libraries, 16 KiB ARM64 ELF and ZIP alignment, production RSA-3072 v2 signature. Package app.dayzero.mobile, version 1.2.0 (2), minimum SDK 24, target SDK 36; no debuggable application flag. Output: C:\DayZeroBuild\android\app\build\outputs\apk\release\app-release.apk; delivered copy: ../DayZero-Android-Release.apk (68,029,511 bytes). SHA-256: 2a5ee15cfd2861ebaca546298c7b0f2a0165bda9f7f4437effd5c03b6381e1dc.
+- Added archive/restore, per-habit reminder control and save feedback, keyboard-free time picker, automatic completed focus recording, clearer manual completion labels, Settings tab and safe bottom spacing. User confirmed the bottom overlap was resolved in development testing. Other device QA remains required.
+- Production signing is separated from the debug key and kept outside source control. Windows builder now prefers its known local SDK/JDK over unrelated inherited toolchain environment variables.
+
+The prior validation below describes the older development build, not the new release.
+
 # Validation — 20 October 2026
 
 ## Passed in this workspace

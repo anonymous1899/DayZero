@@ -3,7 +3,7 @@
     "name": "DayZero",
     "slug": "dayzero",
     "scheme": "dayzero",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "plugins": [
@@ -20,7 +20,8 @@
           "backgroundColor": "#faf8f0",
           "image": "./assets/splash.png"
         }
-      ]
+      ],
+      "./plugins/withProductionSigning"
     ],
     "ios": {
       "bundleIdentifier": "app.dayzero.mobile",
@@ -37,7 +38,8 @@
       "adaptiveIcon": {
         "backgroundColor": "#e9eddc",
         "foregroundImage": "./assets/adaptive-icon.png"
-      }
+      },
+      "versionCode": 2
     },
     "web": {
       "bundler": "metro",

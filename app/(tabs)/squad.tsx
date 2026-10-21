@@ -14,7 +14,7 @@ import {
   ui,
 } from "../../src/ui";
 import { useStore, confirm, notify } from "../../src/store";
-import { call, syncNow, cloudConfigured } from "../../src/cloud";
+import { call, syncNow, cloudConfigured, freePlan } from "../../src/cloud";
 import { SquadView } from "../../src/squad";
 import { World } from "../../src/domain";
 export default function Squad() {
@@ -50,11 +50,29 @@ export default function Squad() {
     <Screen>
       <Label>BETTER, TOGETHER</Label>
       <Heading>A small circle.{"\n"}A shared beginning.</Heading>
+      {freePlan && (
+        <Copy muted>
+          Free-plan squads share self-reported progress. Private habit names and
+          emails stay private.
+        </Copy>
+      )}
       <Copy>
         Grow alongside five to ten anonymous island keepers. No inbox. No
         comparisons. Just a little company.
       </Copy>
-      {!s.owner ? (
+      {!cloudConfigured ? (
+        <>
+          <Heading small>Squads are not available yet</Heading>
+          <Copy>
+            Online squads are not enabled in this build. Your solo habits and
+            island remain available.
+          </Copy>
+          <Copy muted>
+            When squads become available, shared progress is designed to be
+            anonymous; private habit details are not shown to other members.
+          </Copy>
+        </>
+      ) : !s.owner ? (
         <>
           <View style={{ alignItems: "center", padding: 35 }}>
             <Icon name="people" size={80} />
@@ -63,8 +81,8 @@ export default function Squad() {
             {cloudConfigured ? "Connect an account" : "Set up cloud squads"}
           </Button>
           <Copy muted>
-            Squads need a connected Firebase backend. Your habit names, email
-            and private goals are never shared.
+            Create an account to save progress and join a private squad. Your
+            habit names, email and private goals are never shared.
           </Copy>
         </>
       ) : (

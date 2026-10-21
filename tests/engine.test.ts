@@ -235,3 +235,38 @@ test("resources are earned once, purchases are bounded and inventory is permanen
   assert.ok(w.inventory?.includes("Pond"));
   assert.equal(totalXP(w), 100);
 });
+
+test("archiving preserves rewards and history and restoring preserves start", () => {
+  const w = record(create());
+  const h = w.habits[0];
+  const archived = applyOperation(w, op("archive", { habitId: h.id }), {
+    today: date,
+  });
+  assert.equal(totalXP(archived), totalXP(w));
+  assert.deepEqual(archived.habits[0].entries, h.entries);
+  assert.equal(archived.habits[0].archivedAt, date);
+  const restored = applyOperation(archived, op("restore", { habitId: h.id }), {
+    today: date,
+  });
+  assert.equal(restored.habits[0].start, h.start);
+  assert.equal(restored.habits[0].archivedAt, undefined);
+});
+
+test("archiving frees an active slot and restore respects the eight-habit limit", () => {
+  let w = initialWorld("Keeper", "UTC");
+  for (let i = 0; i < 8; i++) w = create(w);
+  const id = w.habits[0].id;
+  w = applyOperation(w, op("archive", { habitId: id }), { today: date });
+  w = create(w);
+  assert.throws(() =>
+    applyOperation(w, op("restore", { habitId: id }), { today: date }),
+  );
+  w = applyOperation(w, op("archive", { habitId: w.habits[8].id }), {
+    today: date,
+  });
+  const restored = applyOperation(w, op("restore", { habitId: id }), {
+    today: date,
+  });
+  assert.equal(restored.habits[0].archivedAt, undefined);
+  assert.equal(restored.habits[0].start, date);
+});

@@ -5,6 +5,8 @@ import {
   Pressable,
   TextInput,
   ScrollView,
+  KeyboardAvoidingView,
+  Platform,
   StyleSheet,
   useColorScheme,
   ActivityIndicator,
@@ -47,7 +49,8 @@ export function Icon({
     chart: "M4 20V9m8 11V4m8 16v-7",
     people:
       "M16 21v-3a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v3m20 0v-3a4 4 0 0 0-3-4M16 3a4 4 0 0 1 0 8",
-    settings: "M4 7h16M4 17h16M9 3v8m6 2v8",
+    settings:
+      "M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
     plus: "M12 5v14M5 12h14",
     check: "m5 12 4 4L19 6",
     arrow: "M4 12h16m-6-6 6 6-6 6",
@@ -89,15 +92,22 @@ export function Screen({
   const t = useTheme();
   return (
     <SafeAreaView
-      edges={["top", "left", "right"]}
+      edges={["top", "left", "right", "bottom"]}
       style={{ flex: 1, backgroundColor: t.bg }}
     >
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[ui.screen, style]}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        {children}
-      </ScrollView>
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[ui.screen, style]}
+        >
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

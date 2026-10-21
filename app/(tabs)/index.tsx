@@ -58,7 +58,7 @@ export default function Home() {
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open your profile"
+          accessibilityLabel="Open profile and settings"
           onPress={() => router.push("/(tabs)/settings")}
           style={{ padding: 10, borderRadius: 30, backgroundColor: t.soft }}
         >
@@ -182,6 +182,7 @@ export default function Home() {
       <Button secondary icon="plus" onPress={() => router.push("/create")}>
         Plant a new habit
       </Button>
+      <Button secondary onPress={()=>router.push("/archived")}>Archived habits · {s.world.habits.filter(h=>h.archivedAt).length}</Button>
       <Label>GENTLE MOMENTUM</Label>
       <Copy>Rest is part of growing.</Copy>
       <Copy muted>

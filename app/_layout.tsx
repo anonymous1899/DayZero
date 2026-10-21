@@ -67,6 +67,7 @@ function Root() {
     if (!ready) return;
     const reconcile = () => {
       try {
+        if (!fatal) useStore.getState().finishFocusSession();
         reconcileFocusProtection(fatal ? null : useStore.getState().timer);
       } catch (e) {
         void report(e);
